@@ -7,7 +7,7 @@ text + image + video in) as quantized by [RadixArk](https://huggingface.co/Radix
 everything else bf16 — served as shipped. Drafts come from RadixArk's 5-layer DFlash2 block drafter.
 
 ```bash
-git clone https://github.com/myllmbox/qwen4-35b-a3b-recipe && cd qwen4-35b-a3b-recipe
+git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-recipe
 ./run.sh        # downloads ~48G on first run, then serves an OpenAI-compatible API on :8000
 ./stop.sh
 ```

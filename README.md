@@ -16,7 +16,7 @@ git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-r
 
 ## What is in the image
 
-`myllmbox/qwen4-35b-a3b-vllm:v1` — vLLM main `f247de72b` (`vllm/vllm-openai:qwen4`) plus:
+`myllmbox/qwen4-35b-a3b-vllm:v1` (`sha256:0ce8fa44f839e35f36d061eac777957f6a6a112efb13aace53304572237e6b34`) — vLLM main `f247de72b` (`vllm/vllm-openai:qwen4`) plus:
 
 1. **DFlash2 on Qwen4**: the hidden-state taps the drafter reads (layers 19, 23, 27, 31, 35, the attention input after the
    hyper-connection mix — the same point SGLang's Qwen4 support taps). Stock vLLM allows only MTP and n-gram drafting for Qwen4.

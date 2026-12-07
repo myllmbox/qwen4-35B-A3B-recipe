@@ -2,12 +2,16 @@
 # Flag mapping: `name: value` -> --name value | `name: true` -> --name | `name: false` -> omitted.
 
 server:
-  image: myllmbox/qwen4-35b-a3b-vllm:v1         # pinned public tag (digest in README) = vLLM main f247de72b (vllm/vllm-openai:qwen4)
+  image: myllmbox/qwen4-35b-a3b-vllm:v1.1       # pinned public tag (digest in README) = vLLM main f247de72b (vllm/vllm-openai:qwen4)
                                                 # + patches: DFlash2 drafter support for Qwen4, the NVFP4 KV cache on GB10,
-                                                # dynamic draft depth in full CUDA graphs, GB10-tuned GEMM plans, drafter head copy
+                                                # dynamic draft depth in full CUDA graphs, GB10-tuned GEMM plans, drafter head copy,
+                                                # the fused hyper-connection kernel on GB10 (faster prefill)
   cpuset: "5-9,15-19"                           # the GB10's 10 Cortex-X925 3.9GHz cores (0-4,10-14 are 2.8GHz A725)
-  model: RadixArk/Qwen4-35B-A3B-NVFP4           # HF repo — downloaded into ./models on first run (~47G): NVFP4 experts,
-                                                # FP8 n-gram table, the rest bf16 — served as shipped
+  model: benthecarman/Qwen4-35B-A3B-uncensored-NVFP4   # HF repo — downloaded into ./models on first run (~47G):
+                                                # RadixArk's NVFP4 with benthecarman's uncensoring merged into 100 attention
+                                                # tensors — same speed, answers what the original refuses. Pick ONE:
+  # model: RadixArk/Qwen4-35B-A3B-NVFP4         # the original (~47G): NVFP4 experts, FP8 n-gram table, the rest bf16
+  # model: Qwen/Qwen4-35B-A3B-FP8               # Qwen's own FP8 weights (~60G), same image and settings
   drafter: RadixArk/Qwen4-35B-A3B-Dflash2       # the DFlash2 block drafter (~0.8G), downloaded next to it
   port: 8000
   models_dir: ./models

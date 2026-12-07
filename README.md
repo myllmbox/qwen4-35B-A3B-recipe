@@ -1,14 +1,21 @@
 # Qwen4-35B-A3B on one DGX Spark
 
-### v1: RadixArk's [NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4) checkpoint + the [DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) drafter on vLLM — 135 tok/s on code at one request, 300,000-token context, 5,589,473-token KV pool
+### v1.1: [uncensored](https://huggingface.co/benthecarman/Qwen4-35B-A3B-uncensored-NVFP4) by default, the original NVFP4 and Qwen's FP8 one line away, faster prefill
 
 One box, one model, three commands. [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B MoE, 3B active,
-text + image + video in) as quantized by [RadixArk](https://huggingface.co/RadixArk): NVFP4 experts, FP8 n-gram table,
-everything else bf16 — served as shipped. Drafts come from RadixArk's 5-layer DFlash2 block drafter.
+text + image + video in), served as shipped. Drafts come from RadixArk's 5-layer
+[DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) block drafter. Pick the checkpoint with the `model:` line
+in `recipe.yaml`:
+
+| `model:` | size | |
+|---|---|---|
+| `benthecarman/Qwen4-35B-A3B-uncensored-NVFP4` (default) | 47G | RadixArk's NVFP4 with [benthecarman](https://huggingface.co/benthecarman)'s uncensoring merged into 100 attention tensors |
+| `RadixArk/Qwen4-35B-A3B-NVFP4` | 47G | the original: NVFP4 experts, FP8 n-gram table, everything else bf16 |
+| `Qwen/Qwen4-35B-A3B-FP8` | 60G | Qwen's own FP8 weights |
 
 ```bash
 git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-recipe
-./run.sh        # downloads ~48G on first run, then serves an OpenAI-compatible API on :8000
+./run.sh        # downloads ~48G on first run (FP8: ~61G), then serves an OpenAI-compatible API on :8000
 ./stop.sh
 ```
 
@@ -16,7 +23,7 @@ git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-r
 
 ## What is in the image
 
-`myllmbox/qwen4-35b-a3b-vllm:v1` (`sha256:0ce8fa44f839e35f36d061eac777957f6a6a112efb13aace53304572237e6b34`) — vLLM main `f247de72b` (`vllm/vllm-openai:qwen4`) plus:
+`myllmbox/qwen4-35b-a3b-vllm:v1.1` (`sha256:1165ebc90b8e0b4aadcf381649a51fc00723a58168e7f31b7bd1373b69ee9e6b`) — vLLM main `f247de72b` (`vllm/vllm-openai:qwen4`) plus:
 
 1. **DFlash2 on Qwen4**: the hidden-state taps the drafter reads (layers 19, 23, 27, 31, 35, the attention input after the
    hyper-connection mix — the same point SGLang's Qwen4 support taps). Stock vLLM allows only MTP and n-gram drafting for Qwen4.
@@ -25,11 +32,12 @@ git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-r
    code stays at 7, free prose settles near 3. Faster than a fixed 7 on code and prose, equal on mixed text and JSON.
 4. **The drafter scores its candidates with an NVFP4 copy of the output head**, made at load (0.27 GB instead of 1 GB read per
    step). The model verifies every draft with the shipped bf16 head, so the text is the model's own.
-5. **GEMM plans tuned on GB10** for Qwen4's bf16 layers (vLLM ships plans for other shapes).
+5. **GEMM plans tuned on GB10** for Qwen4's bf16 layers and the drafter (vLLM ships plans for other shapes).
+6. **The fused hyper-connection kernel on GB10** (upstream enables it on SM90/SM100 only): 7–8 % faster prefill.
 
 ## Measured
 
-One DGX Spark, image v1, the shipped `recipe.yaml`.
+One DGX Spark, image v1, RadixArk NVFP4 (v1.1 numbers follow).
 
 | | v1 |
 |---|---|

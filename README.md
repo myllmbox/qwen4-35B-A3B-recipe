@@ -48,6 +48,7 @@ One DGX Spark, image v1.1, the shipped `recipe.yaml` (uncensored NVFP4). The ori
 | prefill, 128k-token prompt | 6,311 tok/s |
 | first token, 1k prompt | 0.29 s |
 | same long prompt again (prefix cache) | 0.28 s first token at 128k, 0.21 s at 262k |
+| code planted in a 30k context, read back | right from a fresh and from a cached context (0.30 s first token cached) |
 
 **Throughput** (tok/s; thinking off, every stream kept busy, 100-s window after a 20-s warm-up)
 

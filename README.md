@@ -37,29 +37,32 @@ git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-r
 
 ## Measured
 
-One DGX Spark, image v1, RadixArk NVFP4 (v1.1 numbers follow).
+One DGX Spark, image v1.1, the shipped `recipe.yaml` (uncensored NVFP4). The original RadixArk NVFP4 runs at the same speed
+(greedy A/B on the same box: 118 vs 116 tok/s on code, 56 vs 56 on prose).
 
-| | v1 |
+| | v1.1 |
 |---|---|
-| thinking-on request (pasture + fish), c=1: thinking / code / peak | 70 / 94 / 149 tok/s |
-| gauntlet pages (6 pastures + 6 fish) | 9.5 / 12 |
+| thinking-on request (pasture + fish), c=1: thinking / answer / peak | 74 / 121 / 160 tok/s |
 | max context per request | 300,000 tokens (model: 1,048,576) |
-| KV pool | 5,589,473 tokens (NVFP4) |
-| prefill, 128k-token prompt | 5,849 tok/s |
-| first token, 1k prompt | 0.30 s |
-| same long prompt again (prefix cache) | 0.29 s first token at 128k |
+| KV pool | 5,587,500 tokens (NVFP4) |
+| prefill, 128k-token prompt | 6,311 tok/s |
+| first token, 1k prompt | 0.29 s |
+| same long prompt again (prefix cache) | 0.28 s first token at 128k, 0.21 s at 262k |
 
-**Throughput** (tok/s; thinking off, every stream kept busy, 300-s windows, 3 runs each)
+**Throughput** (tok/s; thinking off, every stream kept busy, 100-s window after a 20-s warm-up)
 
 | prompt | c=1 | c=2 | c=4 | c=6 | c=8 | c=12 | c=16 |
 |---|---|---|---|---|---|---|---|
-| code (TypeScript) | 135 | 207 | 312 | 388 | 440 | 562 | 662 |
-| mixed | 107 | 177 | 270 | 337 | 400 | 509 | 600 |
-| structured (JSON) | 98 | 154 | 246 | 313 | 370 | 479 | 562 |
-| prose | 56 | 95 | 157 | 204 | 249 | 313 | 375 |
+| code (TypeScript) | 132 | 211 | 313 | 394 | 451 | 577 | 680 |
+| mixed | 114 | 185 | 276 | 362 | 421 | 548 | 635 |
+| structured (JSON) | 100 | 160 | 249 | 326 | 382 | 499 | 588 |
+| prose | 57 | 95 | 152 | 203 | 244 | 310 | 373 |
 
 Prose is the slowest: no drafter predicts free storytelling well at the model's default temperature (about 1.9 tokens per
-step, against 5.6 on code).
+step, against 5.3 on code).
+
+**Qwen FP8** (`model: Qwen/Qwen4-35B-A3B-FP8`, same settings): 97 tok/s on code and 49 on prose at c=1 (greedy), 3.8M-token
+KV pool, prefill ~10 % slower than NVFP4.
 
 ## Tuning
 

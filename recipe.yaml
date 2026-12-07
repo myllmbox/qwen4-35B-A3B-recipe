@@ -11,7 +11,9 @@ server:
                                                 # RadixArk's NVFP4 with benthecarman's uncensoring merged into 100 attention
                                                 # tensors — same speed, answers what the original refuses. Pick ONE:
   # model: RadixArk/Qwen4-35B-A3B-NVFP4         # the original (~47G): NVFP4 experts, FP8 n-gram table, the rest bf16
-  # model: Qwen/Qwen4-35B-A3B-FP8               # Qwen's own FP8 weights (~60G), same image and settings
+  # model: Qwen/Qwen4-35B-A3B-FP8               # Qwen's own FP8 weights (~60G), same image and settings — but 13 GB more
+                                                # weights = KV pool ~3.8M tokens instead of ~5.6M (12 full 300k requests at
+                                                # once instead of 18; gpu-memory-utilization below sets the share)
   drafter: RadixArk/Qwen4-35B-A3B-Dflash2       # the DFlash2 block drafter (~0.8G), downloaded next to it
   port: 8000
   models_dir: ./models

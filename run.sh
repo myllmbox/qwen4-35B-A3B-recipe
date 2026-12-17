@@ -142,7 +142,7 @@ fi
 
 # --- assemble docker env + vllm flags straight from the recipe ----------------------------------
 ENVS=()
-while IFS=$'\t' read -r k v; do [ -n "$k" ] && ENVS+=(-e "$k=$v"); done < <(rsection env)
+while IFS=$'\t' read -r k v; do [ -n "$k" ] || continue; [ "$k" = MBX_PLE_BF16 ] && [ -z "$PLE_REPO" ] && continue; ENVS+=(-e "$k=$v"); done < <(rsection env)
 FLAGS=()
 while IFS=$'\t' read -r k v; do
   case "$v" in

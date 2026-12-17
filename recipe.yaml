@@ -2,7 +2,7 @@
 # Flag mapping: `name: value` -> --name value | `name: true` -> --name | `name: false` -> omitted.
 
 server:
-  image: myllmbox/qwen4-35b-a3b-vllm:v1.2       # pinned public tag (digest in README)
+  image: myllmbox/qwen4-35b-a3b-vllm:v1.3       # pinned public tag (digest in README)
   cpuset: "5-9,15-19"                           # the GB10's 10 Cortex-X925 3.9GHz cores (0-4,10-14 are 2.8GHz A725)
   # model: benthecarman/Qwen4-35B-A3B-uncensored-NVFP4   # RadixArk's NVFP4 with benthecarman's uncensoring merged into 100
                                                 # attention tensors — same speed, answers what the original refuses (~47G)
@@ -29,7 +29,7 @@ env:
   MBX_DEPTH_CEIL: "[4 -> 6, 8 -> 5]"
   MBX_DEPTH_SYNCFREE: "1"
   MBX_LOADER_PREPARE: "0"                       # weights loaded exactly as shipped
-  # MBX_PLE_BF16: /models/Qwen4-35B-A3B          # set by run.sh from ple_model (BF16 n-gram table source); unset = checkpoint's table
+  MBX_PLE_BF16: /models/Qwen4-35B-A3B           # BF16 n-gram (PLE) table source (ple_model above); set ple_model: empty to disable
   MBX_DFLASH_DRAFT_HEAD: nvfp4
   VLLM_USE_RUST_FRONTEND: "1"
   TORCH_CUDA_ARCH_LIST: "12.1a"

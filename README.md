@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B on one DGX Spark
 
-### v1.2: [NVIDIA's NVFP4](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4) by default, the uncensored and the original RadixArk NVFP4 and Qwen's FP8 one line away, faster steps
+### v1.3: [NVIDIA's NVFP4](https://huggingface.co/nvidia/Qwen4-35B-A3B-NVFP4) by default, the uncensored and the original RadixArk NVFP4 and Qwen's FP8 one line away, faster steps
 
 One box, one model, three commands. [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B MoE, 3B active,
 text + image + video in), served as shipped. Drafts come from RadixArk's 5-layer
@@ -24,18 +24,18 @@ git clone https://github.com/myllmbox/qwen4-35B-A3B-recipe && cd qwen4-35B-A3B-r
 
 ## What is in the image
 
-`myllmbox/qwen4-35b-a3b-vllm:v1.2` (`sha256:b2c464fd722f5c441c7b8378b0af701564c072b1cbd807763f057339087c2c61`) — vLLM main `f247de72b` (`vllm/vllm-openai:qwen4`) with our Qwen4/GB10 patches
+`myllmbox/qwen4-35b-a3b-vllm:v1.3` (`sha256:b2c464fd722f5c441c7b8378b0af701564c072b1cbd807763f057339087c2c61`) — vLLM main `f247de72b` (`vllm/vllm-openai:qwen4`) with our Qwen4/GB10 patches
 (drafting support and tuning, NVFP4 KV cache, tuned kernels, loading and prefill/decode optimizations).
 The details are compiled into the image and not published.
 
 ## Measured
 
-One DGX Spark, image v1.2, the shipped `recipe.yaml` (uncensored NVFP4 measured; NVIDIA's and RadixArk's NVFP4 checkpoints
+One DGX Spark, image v1.3, the shipped `recipe.yaml` (uncensored NVFP4 measured; NVIDIA's and RadixArk's NVFP4 checkpoints
 run at the same speed — greedy A/B on the same box: ~120-121 tok/s on code, ~56-57 on prose). The sheet below was measured
 with the checkpoint's FP8 n-gram table; the default now uses the original BF16 table (same speed or faster in greedy A/B —
 see the KV pool row for its memory cost).
 
-| | v1.2 |
+| | v1.3 |
 |---|---|
 | thinking-on request (pasture + fish), c=1: thinking / answer / peak | 75 / 124 / 165 tok/s |
 | max context per request | 300,000 tokens (model: 1,048,576) |

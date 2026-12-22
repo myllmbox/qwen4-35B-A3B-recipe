@@ -35,43 +35,34 @@ prefill/decode optimizations). The details are compiled into the image and not p
 
 ## Measured
 
-One DGX Spark, image v1.4, the shipped `recipe.yaml` (NVIDIA FP4-Local + original BF16 n-gram table):
+One DGX Spark, image v1.4, the shipped `recipe.yaml` (NVIDIA FP4-Local + original BF16 n-gram table, MXFP8 on b12x):
 
 | | v1.4 |
 |---|---|
-| code (TypeScript), c=1 | **188 tok/s** (acc 5.78, 32.6 steps/s) — v1.3 NVFP4: 143 (acc 5.45, 26.2 steps/s) |
-| mixed, c=1 | **132–149 tok/s** (acc 3.9–4.6, 33.8 steps/s; run variance) — v1.3: 119 |
-| decode profile | 36.8 ms/step (MXFP8 Marlin 16 ms, CSF experts 14 ms, HC up/down 4 ms) — 53.1 ms with FlashInferCutlass MXFP8 |
-| KV pool (BF16 n-gram table) | **3,651,428 tokens** (v1.3: 3,032,565) |
-| smoke (riddle, thinking on) | PASS · 107 gen tok/s · 705 tokens |
-
-The full ladder below was measured on the v1.3 NVFP4 layout (same image family, v1.3 card; the v1.4 FP4-Local full ladder
-has not been re-run yet — c=1 is ~30 % faster on code):
-
-| | v1.3 |
-|---|---|
-| thinking-on request (pasture + fish), c=1: thinking / answer / peak | 75 / 124 / 165 tok/s |
+| thinking-on request (pasture + fish), c=1: thinking / answer / peak | 96 / 144 / 206 tok/s |
 | max context per request | 300,000 tokens (model: 1,048,576) |
-| KV pool | 3,032,565 tokens (BF16 n-gram table; 10.1× 300k requests · 5,562,828 with the checkpoint's FP8 table) |
-| prefill, 128k-token prompt | 6,438 tok/s |
-| first token, 1k prompt | 0.24 s |
-| same long prompt again (prefix cache) | 0.23 s first token at 128k, 0.17 s at 262k |
-| code planted in a 30k context, read back | right from a fresh and from a cached context (0.26 s first token cached) |
+| KV pool | 2,820,000 tokens (9.4× 300k requests) |
+| prefill, 128k-token prompt | 5,330 tok/s (24.6 s) |
+| first token, 1k prompt | 0.25 s |
+| same long prompt again (prefix cache) | 0.48 s first token at 128k · 0.43 s at 256k |
+| code planted in a 30k context, read back | right from a fresh and from a cached context (5.54 s cold / 0.27 s warm; 29,568 tokens cached) |
 
 **Throughput** (tok/s; thinking off, every stream kept busy, 100-s window after a 20-s warm-up)
 
 | prompt | c=1 | c=2 | c=4 | c=6 | c=8 | c=12 | c=16 |
 |---|---|---|---|---|---|---|---|
-| code (TypeScript) | 143 | 212 | 319 | 417 | 473 | 592 | 696 |
-| mixed | 119 | 177 | 301 | 399 | 434 | 559 | 658 |
-| structured (JSON) | 102 | 164 | 269 | 339 | 404 | 505 | 584 |
-| prose | 60 | 100 | 163 | 220 | 259 | 323 | 387 |
+| code (TypeScript) | 174 | 275 | 381 | 494 | 571 | 691 | 790 |
+| mixed | 148 | 242 | 354 | 446 | 538 | 647 | 784 |
+| structured (JSON) | 131 | 204 | 322 | 407 | 477 | 603 | 714 |
+| prose | 76 | 126 | 205 | 273 | 316 | 399 | 464 |
 
-Prose is the slowest: no drafter predicts free storytelling well at the model's default temperature (about 1.9 tokens per
-step, against 5.3 on code).
+(v1.3 NVFP4 layout for reference: code 143→696 c=1→16, mixed 119→658, structured 102→584, prose 60→387; prefill 128k
+6,438 tok/s, KV 3.03M. FP4-Local trades ~3 % KV and prefill for +20 % decode via MXFP8 dense layers, while native b12x
+keeps MXFP8 activations quantized — the Marlin MXFP8 alternative had 22 % more KV but 14–22 % slower prefill and treats
+activations as unquantized.)
 
-**Qwen FP8** (`model: Qwen/Qwen4-35B-A3B-FP8`, same settings): 97 tok/s on code and 49 on prose at c=1 (greedy), 3.8M-token
-KV pool, prefill ~10 % slower than NVFP4.
+Prefill, cold prompt (`--prefill`): 1k 5,076 · 2k 5,473 · 4k 5,929 · 8k 5,912 · 16k 5,442 · 32k 5,463 · 64k 5,438 ·
+128k 5,330 · 192k 5,185 · 256k 5,051 tok/s. Decode at 256k context: 102 tok/s.
 
 ## Tuning
 
@@ -83,7 +74,7 @@ KV pool, prefill ~10 % slower than NVFP4.
   the checkpoint's n-gram table (FP4-Local ships NVFP4, RadixArk FP8; ~42G download, +20G device memory → smaller KV pool).
   Set `ple_model:` empty to fall back to the checkpoint's table. To keep the (BF16) table off the GPU, set `engram-config`
   to `{"disk_offload": true}` (rows read from the checkpoint files) or `{"cpu_offload": true}` (pinned host).
-- **FP4-Local specifics**: `kernel-config` puts MXFP8 linears on Marlin (b12x is the same speed but 22 % smaller KV);
+- **FP4-Local specifics**: `kernel-config` puts MXFP8 linears on b12x (native MXFP8 activations; prefill +14–22 % vs Marlin, decode ~same; FlashInferCutlass was 33.9 ms/step);
   `MBX_MARLIN_CSF: "1"` keeps the experts' compressed scales; `MBX_CSF_VISUAL_BF16: "0"` keeps the vision tower as shipped;
   `MBX_DFLASH_DRAFT_HEAD: "off"` (the target lm_head is already MXFP8). For the NVFP4 checkpoints set
   `MBX_DFLASH_DRAFT_HEAD: nvfp4`. `expandable_segments` is off (torch 2.14 GB10 vision-profile OOM on FP4-Local).

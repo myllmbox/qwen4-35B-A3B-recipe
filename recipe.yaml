@@ -56,7 +56,7 @@ vllm:
   kv-cache-dtype: nvfp4                         # the KV format the model is trained for
   attention-config.indexer_kv_dtype: fp8
   moe-backend: marlin                           # NVFP4 experts with bf16 activations
-  kernel-config: '{"linear_backend_per_quant": {"mxfp8": "marlin"}}'   # FP4-Local MXFP8 linears on Marlin (FlashInferCutlass was 33.9 ms/step; b12x same speed, 22% less KV)
+  kernel-config: '{"linear_backend_per_quant": {"mxfp8": "b12x"}}'   # FP4-Local MXFP8 linears on b12x (native MXFP8 activations; prefill +14-22% vs Marlin, decode ~same; FlashInferCutlass was 33.9 ms/step)
   mamba-ssm-cache-dtype: bfloat16               # GDN recurrent state in bf16
   block-size: 1344
   max-num-seqs: 16

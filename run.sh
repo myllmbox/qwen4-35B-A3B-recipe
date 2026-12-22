@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Qwen4-35B-A3B (RadixArk NVFP4 + the DFlash2 drafter) on ONE DGX Spark: download if needed, wait for memory, evict stale
+# Qwen4-35B-A3B (NVIDIA FP4-Local + the original BF16 n-gram table + the DFlash2 drafter) on ONE DGX Spark: download if needed, wait for memory, evict stale
 # page cache, serve, wait healthy.
 # Everything is configured in recipe.yaml (or the yaml given: ./run.sh other.yaml). OpenAI API on :$PORT. ./stop.sh stops, ./view.sh logs.
 set -euo pipefail
@@ -88,7 +88,7 @@ hf_access() {  # hf_access <hf-repo>   — exports HF_TOKEN when one is found or
   esac
 }
 
-# --- weights: ~47G + the 0.8G drafter, resumable (rerun on interruption) -------------------------
+# --- weights: FP4-Local ~33G + the 42G BF16 n-gram table (only its 11 PLE shards) + 0.8G drafter; resumable (rerun on interruption) ---
 # "complete" = the marker file is there AND no partial blob is left behind by an interrupted download (huggingface_hub keeps
 # them under .cache/huggingface/download/*.incomplete and resumes them).
 fetch() {  # fetch <hf-repo> <local dir> <marker file>
